@@ -21,3 +21,28 @@ impl <'a, Ctx: ReifyContext> ReifyProcessor for TeraProcessor<'a, Ctx> {
         Ok(result)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    struct TemplateContext(HashMap<String, String>);
+
+    impl ReifyContext for TemplateContext {
+        fn read_ctx(&self) -> &HashMap<String, String> {
+            &self.0
+        }
+    }
+
+    #[test]
+    fn renders_existing_tera_json_encode_templates() {
+        let context = TemplateContext(HashMap::from([("data".into(), "a\"b".into())]));
+        let processor = TeraProcessor::new(&context);
+
+        assert_eq!(
+            processor.render("{{ data | json_encode }}").unwrap(),
+            r#""a\"b""#
+        );
+    }
+}
